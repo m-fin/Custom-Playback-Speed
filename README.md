@@ -14,6 +14,8 @@ Keyboard shortcuts (change any of them at `chrome://extensions/shortcuts`):
 
 The step shortcuts start from the first video's current speed and apply the result to every video on the page, staying inside your minimum and maximum (0.0625–16 by default). A small overlay shows the new speed (for example `1.75x`) for about a second. The toolbar badge shows that speed, shortened to four characters when it has to. If the page has no video, the overlay says **No video**. On pages where Chrome doesn't let extensions run (like `chrome://` pages, the Chrome Web Store and the New Tab page), the button shows a red **!** and its tooltip explains why.
 
+Videos inside an open shadow root (a web component) or a same-origin iframe are included too. The list still starts with videos in the top-level page, in document order. Step shortcuts still take the current speed from that first video when the page has one. A closed shadow root stays hidden. A cross-origin iframe is skipped, so an embedded YouTube player on another site is left alone. `allFrames` injection would still need host permissions for that other site, and this extension adds neither. The bookmarklet only sees videos in the top-level page.
+
 ## Options
 Right-click the toolbar button and choose **Options**, or open this extension's details at `chrome://extensions`.
 

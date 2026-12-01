@@ -200,11 +200,29 @@
         }
     }
 
+    // findVideos is installed by find-videos.js, injected just before this file.
+    // Light-DOM videos come first, so videos[0] stays the first top-level one.
+    function collectVideos() {
+        try {
+            var finder = root && typeof root.findVideos === 'function' ? root.findVideos : null;
+            if (!finder && typeof findVideos === 'function') finder = findVideos;
+            if (typeof finder === 'function') {
+                var found = finder(document);
+                if (found && typeof found.length === 'number') return Array.prototype.slice.call(found);
+            }
+        } catch (err) {}
+        try {
+            return Array.prototype.slice.call(document.querySelectorAll('video'));
+        } catch (err2) {
+            return [];
+        }
+    }
+
     // Reads the first <video>, writes every video, and shows a short toast.
     // Returns { speed, text, badge } for the service worker. speed is null
     // when there is nothing to change.
     function runSpeedCommand(command, stored) {
-        var videos = Array.prototype.slice.call(document.querySelectorAll('video'));
+        var videos = collectVideos();
         if (!videos.length) {
             showSpeedOverlay('No video');
             return { speed: null, text: 'No video', badge: '' };

@@ -52,7 +52,7 @@ function load({ inject, tabs, stored } = {}) {
 test('clicking injects playback.js into the clicked tab, no badge', async () => {
     const { calls, listeners } = load({ inject: () => [] });
     await listeners.click({ id: 7 });
-    assert.deepStrictEqual(calls, [['executeScript', { target: { tabId: 7 }, files: ['playback.js'] }]]);
+    assert.deepStrictEqual(calls, [['executeScript', { target: { tabId: 7 }, files: ['find-videos.js', 'playback.js'] }]]);
 });
 
 test('a blocked page (chrome://) shows a "!" badge and explains why, without throwing', async () => {
@@ -82,7 +82,8 @@ test('manifest: keyboard shortcut opens the action', () => {
 
 test('manifest: step shortcuts stay within the four suggested-key limit', () => {
     const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-    assert.strictEqual(m.version, '0.3.0');
+    assert.strictEqual(m.version, '0.3.1');
+    assert.ok(fs.existsSync(path.join(__dirname, '..', 'find-videos.js')));
     assert.deepStrictEqual(m.permissions, ['activeTab', 'scripting', 'storage']);
     assert.deepStrictEqual(m.options_ui, { page: 'options.html', open_in_tab: true });
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'options.html')));
@@ -106,7 +107,7 @@ for (const command of ['speed-up', 'speed-down', 'speed-reset']) {
         await listeners.command(command);
         assert.deepStrictEqual(calls.find((c) => c[0] === 'tabs.query')[1], { active: true, currentWindow: true });
         const scripts = calls.filter((c) => c[0] === 'executeScript');
-        assert.deepStrictEqual(scripts[0][1], { target: { tabId: 9 }, files: ['speed.js'] });
+        assert.deepStrictEqual(scripts[0][1], { target: { tabId: 9 }, files: ['find-videos.js', 'speed.js'] });
         assert.strictEqual(scripts[1][1].func, 'function');
         assert.deepStrictEqual(calls.find((c) => c[0] === 'storage.get')[1], ['speedStep', 'minSpeed', 'maxSpeed']);
         assert.deepStrictEqual(scripts[1][1].args, [command, {}]);

@@ -1,8 +1,26 @@
-// Asks for a speed and applies it to every <video> on the page.
+// Asks for a speed and applies it to every <video> the page exposes:
+// the top document, open shadow roots, and same-origin iframes.
 // Chrome supports playback rates from 0.0625 to 16.
 (function () {
     var MIN = 0.0625, MAX = 16;
-    var videos = Array.prototype.slice.call(document.querySelectorAll('video'));
+
+    // findVideos is installed by find-videos.js, injected just before this file.
+    // Without it, stay on the light DOM so a missed injection still does something.
+    function collectVideos(doc) {
+        try {
+            if (typeof findVideos === 'function') {
+                var found = findVideos(doc);
+                if (found && typeof found.length === 'number') return Array.prototype.slice.call(found);
+            }
+        } catch (err) {}
+        try {
+            return Array.prototype.slice.call(doc.querySelectorAll('video'));
+        } catch (err2) {
+            return [];
+        }
+    }
+
+    var videos = collectVideos(document);
     if (!videos.length) {
         alert('No video found on this page.');
         return;
