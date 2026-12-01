@@ -1,4 +1,8 @@
 // Clicking the toolbar button (or pressing Alt+Shift+S) runs playback.js in the current tab.
+// find-videos.js is injected first so the prompt and the step shortcuts see the same videos,
+// including ones in open shadow roots and same-origin iframes. Injection stays in the top
+// frame (no allFrames). Cross-origin frames would need host permissions, which this extension
+// does not have.
 // The step shortcuts (speed up, slow down, reset) run speed.js instead, with no prompt.
 // Their step and limits come from chrome.storage.sync (the options page). speed.js applies
 // them and falls back to its defaults when storage is missing or invalid.
@@ -33,7 +37,7 @@ async function showBlocked(tabId) {
 
 async function setSpeed(tab) {
     try {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['playback.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['find-videos.js', 'playback.js'] });
     } catch (err) {
         await showBlocked(tab.id);
     }
@@ -52,7 +56,7 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 async function nudgeSpeed(tab, command) {
     const stored = await readStoredSpeedSettings();
     try {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['speed.js'] });
+        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['find-videos.js', 'speed.js'] });
         const injected = await chrome.scripting.executeScript({
             target: { tabId: tab.id },
             func: function (command, stored) {

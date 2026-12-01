@@ -30,6 +30,17 @@ test('README documents the speed-step shortcuts and where to change them', () =>
     assert.match(readme, /No video/);
 });
 
+test('README documents open shadow roots, same-origin iframes, and the limits', () => {
+    assert.match(readme, /open shadow/i);
+    assert.match(readme, /same-origin iframe/i);
+    assert.match(readme, /closed shadow/i);
+    assert.match(readme, /cross-origin/i);
+    assert.match(readme, /YouTube/);
+    assert.match(readme, /host permission/i);
+    assert.match(readme, /allFrames/);
+    assert.match(readme, /bookmarklet only sees/i);
+});
+
 test('README documents the options page', () => {
     assert.match(readme, /## Options/);
     assert.match(readme, /0\.05/);

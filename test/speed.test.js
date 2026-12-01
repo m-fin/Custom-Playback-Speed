@@ -146,7 +146,8 @@ test('labels stay short and exact', () => {
     }
 });
 
-function loadPage(rates) {
+function loadPage(rates, extras) {
+    extras = extras || {};
     const code = fs.readFileSync(path.join(__dirname, '..', 'speed.js'), 'utf8');
     const vids = rates.map(video);
     const pending = new Map();
@@ -167,7 +168,9 @@ function loadPage(rates) {
         Math, Number, String, Array, Object, isFinite,
         document: {
             documentElement: docEl,
-            querySelectorAll: (sel) => (sel === 'video' ? vids : []),
+            querySelectorAll: extras.root
+                ? (sel) => extras.root.querySelectorAll(sel)
+                : (sel) => (sel === 'video' ? vids : []),
             createElement: () => ({
                 style: {},
                 attributes: {},
@@ -254,6 +257,74 @@ test('holding the limit still confirms the speed', () => {
     const result = page.sandbox.runSpeedCommand('speed-up');
     assert.strictEqual(page.vids[0].playbackRate, 16);
     assert.strictEqual(result.text, '16x');
+});
+
+function tagged(rate) {
+    const node = video(rate);
+    node.tagName = 'VIDEO';
+    node.nodeName = 'VIDEO';
+    node.shadowRoot = null;
+    node.childNodes = [];
+    return node;
+}
+
+function flattenLight(nodes, out) {
+    for (const node of nodes) {
+        out.push(node);
+        if (node.childNodes && node.childNodes.length) flattenLight(node.childNodes, out);
+    }
+    return out;
+}
+
+function tree(nodes) {
+    const all = flattenLight(nodes, []);
+    return {
+        querySelectorAll(sel) {
+            if (sel === 'video') return all.filter((node) => node.tagName === 'VIDEO');
+            if (sel === '*') return all.slice();
+            return [];
+        }
+    };
+}
+
+test('runSpeedCommand steps from the first light-DOM video and includes shadow and frame videos', () => {
+    const light = tagged(1);
+    const shadow = tagged(2);
+    const framed = tagged(4);
+    const host = { tagName: 'DIV', nodeName: 'DIV', childNodes: [], shadowRoot: tree([shadow]) };
+    const iframe = {
+        tagName: 'IFRAME',
+        nodeName: 'IFRAME',
+        shadowRoot: null,
+        childNodes: [],
+        contentDocument: tree([framed])
+    };
+    const page = loadPage([], { root: tree([host, light, iframe]) });
+    page.sandbox.findVideos = require('../find-videos.js').findVideos;
+    const result = page.sandbox.runSpeedCommand('speed-up');
+    assert.strictEqual(light.playbackRate, 1.25);
+    assert.strictEqual(shadow.playbackRate, 1.25);
+    assert.strictEqual(framed.playbackRate, 1.25);
+    assert.strictEqual(result.text, '1.25x');
+    assert.strictEqual(result.badge, '1.25');
+});
+
+test('runSpeedCommand says No video when every frame is cross-origin or closed', () => {
+    const frame = {
+        tagName: 'IFRAME',
+        nodeName: 'IFRAME',
+        shadowRoot: null,
+        childNodes: []
+    };
+    Object.defineProperty(frame, 'contentDocument', {
+        get() { throw new Error('SecurityError'); }
+    });
+    const closed = { tagName: 'DIV', nodeName: 'DIV', childNodes: [], shadowRoot: null };
+    const page = loadPage([], { root: tree([frame, closed]) });
+    page.sandbox.findVideos = require('../find-videos.js').findVideos;
+    const result = page.sandbox.runSpeedCommand('speed-down');
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), { speed: null, text: 'No video', badge: '' });
+    assert.strictEqual(page.sandbox.__cpsOverlay.textContent, 'No video');
 });
 
 test('runSpeedCommand applies a stored step and clamp', () => {
