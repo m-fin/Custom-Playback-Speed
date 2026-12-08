@@ -1,30 +1,32 @@
 # Custom-Playback-Speed
 Chrome extension that allows you to set the playback speed of any video in your browser to whatever you want.
 
-![Screenshot](demo/screenshot800.png)
+![Earlier in-page prompt on YouTube](demo/screenshot800.png)
 
-Click the toolbar button, type a speed (for example `1.75`, `2,5` or `3x`), and every video on the page switches to it. The prompt starts with the current speed. Chrome allows speeds from 0.0625 to 16.
+Click the toolbar button, or press **Alt+Shift+S**, to open the speed popup. It reads the current speed of the first video on the page and shows it in the field. Type a speed (for example `1.75`, `2,5` or `3x`) and press Enter, or pick a preset: 0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, or 3. The preset that matches the current speed is highlighted. **−** and **+** move by your saved step and stay inside your minimum and maximum. Every video the extension finds switches to the speed you apply. Chrome allows speeds from 0.0625 to 16. An invalid entry shows an error in the popup.
+
+The picture above is the old in-page prompt. The toolbar button opens the popup now.
 
 Keyboard shortcuts (change any of them at `chrome://extensions/shortcuts`):
 
-- **Alt+Shift+S**: prompt for a speed
+- **Alt+Shift+S**: open the speed popup
 - **Alt+Shift+Period**: speed up by one step (0.25 by default)
 - **Alt+Shift+Comma**: slow down by one step (0.25 by default)
 - **Alt+Shift+0**: reset to 1x
 
-The step shortcuts start from the first video's current speed and apply the result to every video on the page, staying inside your minimum and maximum (0.0625–16 by default). A small overlay shows the new speed (for example `1.75x`) for about a second. The toolbar badge shows that speed, shortened to four characters when it has to. If the page has no video, the overlay says **No video**. On pages where Chrome doesn't let extensions run (like `chrome://` pages, the Chrome Web Store and the New Tab page), the button shows a red **!** and its tooltip explains why.
+The step shortcuts and the popup's − and + buttons start from the first video's current speed and apply the result to every video on the page, staying inside your minimum and maximum (0.0625–16 by default). A small overlay shows the new speed (for example `1.75x`) for about a second. The toolbar badge shows that speed, shortened to four characters when it has to. If the page has no video, the popup says **No video on this page** and the overlay says **No video**. On pages where Chrome doesn't let extensions run (like `chrome://` pages, the Chrome Web Store and the New Tab page), the popup shows the same explanation as the red **!** tooltip, and the button shows that badge.
 
-Videos inside an open shadow root (a web component) or a same-origin iframe are included too. The list still starts with videos in the top-level page, in document order. Step shortcuts still take the current speed from that first video when the page has one. A closed shadow root stays hidden. A cross-origin iframe is skipped, so an embedded YouTube player on another site is left alone. `allFrames` injection would still need host permissions for that other site, and this extension adds neither. The bookmarklet only sees videos in the top-level page.
+Videos inside an open shadow root (a web component) or a same-origin iframe are included too. The list still starts with videos in the top-level page, in document order. Step shortcuts and the popup take the current speed from that first video when the page has one. A closed shadow root stays hidden. A cross-origin iframe is skipped, so an embedded YouTube player on another site is left alone. `allFrames` injection would still need host permissions for that other site, and this extension adds neither. The bookmarklet only sees videos in the top-level page.
 
 ## Options
 Right-click the toolbar button and choose **Options**, or open this extension's details at `chrome://extensions`.
 
-- **Speed step**: `0.05`, `0.1`, `0.25`, or `0.5`. The default is `0.25`, which is what the shortcuts do until you change it.
-- **Minimum and maximum**: optional tighter limits for those shortcuts. The defaults are `0.0625` and `16`. That is the range Chrome allows for playback rate, the same bounds the prompt and the step math already use. A rate outside it raises `NotSupportedError`. Leave these at the defaults if you only want to change the step.
+- **Speed step**: `0.05`, `0.1`, `0.25`, or `0.5`. The default is `0.25`, which is what the shortcuts and the popup's − and + buttons do until you change it.
+- **Minimum and maximum**: optional tighter limits for those shortcuts and the popup step buttons. The defaults are `0.0625` and `16`. That is the range Chrome allows for playback rate, the same bounds the popup and the step math already use. A rate outside it raises `NotSupportedError`. Leave these at the defaults if you only want to change the step. Typing a speed or choosing a preset can still use any rate from 0.0625 to 16.
 
-A saved value that is not one of those steps, that is not a number, that sits outside 0.0625–16, or that puts the minimum above the maximum is ignored and that field falls back to its default. Settings are stored with `chrome.storage.sync` and apply the next time you use a step shortcut. The only permission added for this is `storage`. The extension still has no host permissions.
+A saved value that is not one of those steps, that is not a number, that sits outside 0.0625–16, or that puts the minimum above the maximum is ignored and that field falls back to its default. Settings are stored with `chrome.storage.sync` and apply the next time you use a step shortcut or the popup's − and + buttons. The only permission added for this is `storage`. The extension still has no host permissions.
 
-The toolbar prompt is unchanged and still accepts any speed from 0.0625 to 16. Reset targets 1x, or the nearest configured limit when 1x is outside it.
+The popup accepts any speed from 0.0625 to 16. Reset targets 1x, or the nearest configured limit when 1x is outside it.
 
 [Chrome Webstore Link](https://chrome.google.com/webstore/detail/custom-playback-speed/giolnpkidakdmghddhlikfjbakcgejld)
 

@@ -41,6 +41,15 @@ test('README documents open shadow roots, same-origin iframes, and the limits', 
     assert.match(readme, /bookmarklet only sees/i);
 });
 
+test('README documents the toolbar popup instead of the in-page prompt', () => {
+    assert.match(readme, /popup/i);
+    assert.match(readme, /No video on this page/);
+    assert.match(readme, /1\.25/);
+    assert.match(readme, /1\.75/);
+    assert.match(readme, /2\.5/);
+    assert.doesNotMatch(readme, /toolbar prompt is unchanged/i);
+});
+
 test('README documents the options page', () => {
     assert.match(readme, /## Options/);
     assert.match(readme, /0\.05/);

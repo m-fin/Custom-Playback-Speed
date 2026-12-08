@@ -1,0 +1,138 @@
+:root {
+    color-scheme: light dark;
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --muted: #3c4043;
+    --line: #5f6368;
+    --button-bg: #f1f3f4;
+    --button-text: #1a1a1a;
+    --current-bg: #0b57d0;
+    --current-text: #ffffff;
+    --error: #b00020;
+    --focus: #0b57d0;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #1f1f1f;
+        --text: #f1f3f4;
+        --muted: #c4c7c5;
+        --line: #9aa0a6;
+        --button-bg: #303134;
+        --button-text: #f1f3f4;
+        --current-bg: #a8c7fa;
+        --current-text: #041e49;
+        --error: #ffb4ab;
+        --focus: #a8c7fa;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    width: 280px;
+    padding: 12px;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--text);
+    background: var(--bg);
+}
+
+.heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+label { font-weight: 600; }
+
+#current {
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+}
+
+.entry { display: flex; gap: 6px; }
+
+input,
+button {
+    font: inherit;
+    color: var(--button-text);
+}
+
+#speed {
+    flex: 1;
+    min-width: 0;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+}
+
+button {
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--button-bg);
+    color: var(--button-text);
+    cursor: pointer;
+}
+
+input:focus,
+button:focus-visible,
+#notice:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+}
+
+#presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.preset { padding-left: 0; padding-right: 0; }
+
+button.current {
+    background: var(--current-bg);
+    color: var(--current-text);
+    border-color: var(--current-bg);
+    font-weight: 700;
+}
+
+.stepper {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.stepper button {
+    width: 40px;
+    font-size: 18px;
+    line-height: 1;
+}
+
+.step-caption { color: var(--muted); }
+
+#speed-error {
+    min-height: 2.6em;
+    margin: 8px 0 0;
+    color: var(--error);
+    font-size: 13px;
+}
+
+#notice { margin: 0; }
+
+@media (forced-colors: active) {
+    button.current {
+        outline: 2px solid Highlight;
+    }
+}

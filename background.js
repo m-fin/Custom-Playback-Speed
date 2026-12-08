@@ -1,8 +1,6 @@
-// Clicking the toolbar button (or pressing Alt+Shift+S) runs playback.js in the current tab.
-// find-videos.js is injected first so the prompt and the step shortcuts see the same videos,
-// including ones in open shadow roots and same-origin iframes. Injection stays in the top
-// frame (no allFrames). Cross-origin frames would need host permissions, which this extension
-// does not have.
+// The toolbar button and Alt+Shift+S open popup.html (action.default_popup).
+// _execute_action is that shortcut, so Chrome opens the popup instead of a page prompt.
+// The popup messages this worker to set the speed badge, or the blocked-page "!".
 // The step shortcuts (speed up, slow down, reset) run speed.js instead, with no prompt.
 // Their step and limits come from chrome.storage.sync (the options page). speed.js applies
 // them and falls back to its defaults when storage is missing or invalid.
@@ -35,15 +33,21 @@ async function showBlocked(tabId) {
     await chrome.action.setTitle({ tabId: tabId, title: BLOCKED_TITLE });
 }
 
-async function setSpeed(tab) {
-    try {
-        await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['find-videos.js', 'playback.js'] });
-    } catch (err) {
-        await showBlocked(tab.id);
+// Same badge the step shortcuts show. The popup sends the page's result here
+// so a typed speed, a preset, and a shortcut cannot drift apart.
+async function presentSpeedResult(tabId, result) {
+    if (result && typeof result.speed === 'number') {
+        await chrome.action.setBadgeBackgroundColor({ tabId: tabId, color: '#202124' });
+        if (chrome.action.setBadgeTextColor) {
+            await chrome.action.setBadgeTextColor({ tabId: tabId, color: '#ffffff' });
+        }
+        await chrome.action.setBadgeText({ tabId: tabId, text: String(result.badge || '').slice(0, 4) });
+        await chrome.action.setTitle({ tabId: tabId, title: 'Playback speed ' + (result.text || result.speed) });
+    } else if (result && result.text === 'No video') {
+        await chrome.action.setBadgeText({ tabId: tabId, text: '' });
+        await chrome.action.setTitle({ tabId: tabId, title: DEFAULT_TITLE });
     }
 }
-
-chrome.action.onClicked.addListener(setSpeed);
 
 // The badge belongs to the page that blocked us: clear it when the tab navigates.
 chrome.tabs.onUpdated.addListener((tabId, info) => {
@@ -66,17 +70,7 @@ async function nudgeSpeed(tab, command) {
             args: [command, stored]
         });
         const result = injected && injected[0] && injected[0].result;
-        if (result && typeof result.speed === 'number') {
-            await chrome.action.setBadgeBackgroundColor({ tabId: tab.id, color: '#202124' });
-            if (chrome.action.setBadgeTextColor) {
-                await chrome.action.setBadgeTextColor({ tabId: tab.id, color: '#ffffff' });
-            }
-            await chrome.action.setBadgeText({ tabId: tab.id, text: String(result.badge || '').slice(0, 4) });
-            await chrome.action.setTitle({ tabId: tab.id, title: 'Playback speed ' + (result.text || result.speed) });
-        } else if (result && result.text === 'No video') {
-            await chrome.action.setBadgeText({ tabId: tab.id, text: '' });
-            await chrome.action.setTitle({ tabId: tab.id, title: DEFAULT_TITLE });
-        }
+        await presentSpeedResult(tab.id, result);
     } catch (err) {
         await showBlocked(tab.id);
     }
@@ -88,4 +82,21 @@ chrome.commands.onCommand.addListener(async function (command) {
     const tab = tabs && tabs[0];
     if (!tab || tab.id == null) return;
     await nudgeSpeed(tab, command);
+});
+
+function fromThisExtension(sender) {
+    if (!sender || !sender.id || !chrome.runtime || !chrome.runtime.id) return true;
+    return sender.id === chrome.runtime.id;
+}
+
+chrome.runtime.onMessage.addListener(function (message, sender, sendResponse) {
+    if (!message || typeof message !== 'object' || !fromThisExtension(sender)) return;
+    if (message.type === 'show-blocked') {
+        showBlocked(message.tabId).then(function () { sendResponse({ ok: true }); }, function () { sendResponse({ ok: false }); });
+        return true;
+    }
+    if (message.type === 'present-speed') {
+        presentSpeedResult(message.tabId, message.result).then(function () { sendResponse({ ok: true }); }, function () { sendResponse({ ok: false }); });
+        return true;
+    }
 });
