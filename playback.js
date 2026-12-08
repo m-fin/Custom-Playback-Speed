@@ -1,3 +1,5 @@
+// The toolbar action no longer injects this file; the popup asks for the speed.
+// This prompt stays so its behavior remains tested beside the unchanged bookmarklet.
 // Asks for a speed and applies it to every <video> the page exposes:
 // the top document, open shadow roots, and same-origin iframes.
 // Chrome supports playback rates from 0.0625 to 16.

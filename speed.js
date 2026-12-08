@@ -1,4 +1,4 @@
-// Playback-speed math plus the in-page runner for the step shortcuts.
+// Playback-speed math plus the in-page runners for the step shortcuts and the popup.
 // Injected into the tab (it installs itself on globalThis) and required by the node tests.
 // Chrome's playbackRate is 0.0625–16; anything outside that throws NotSupportedError.
 (function (root) {
@@ -9,9 +9,14 @@
     // noise such as 1.2500000001 back to 1.25.
     var ROUND_PLACES = 10000;
     var STEP_CHOICES = [0.05, 0.1, SPEED_STEP, 0.5];
+    var PRESETS = [0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
     var OVERLAY_MS = 1000;
     var FADE_MS = 200;
-    if (typeof Object !== 'undefined' && Object.freeze) STEP_CHOICES = Object.freeze(STEP_CHOICES);
+    var SPEED_INPUT_ERROR = 'Please enter a number from ' + MIN_SPEED + ' to ' + MAX_SPEED + '.';
+    if (typeof Object !== 'undefined' && Object.freeze) {
+        STEP_CHOICES = Object.freeze(STEP_CHOICES);
+        PRESETS = Object.freeze(PRESETS);
+    }
 
     function roundSpeed(speed) {
         var n = Number(speed);
@@ -27,6 +32,25 @@
         var text = value.trim().replace(',', '.').replace(/x$/i, '').trim();
         if (text === '') return NaN;
         return Number(text);
+    }
+
+    // The popup accepts the same spellings as the old prompt (1.75, 2,5, 3x).
+    // A value outside Chrome's playback range is an error, not a clamped speed.
+    function parseSpeedInput(value) {
+        var n = roundSpeed(parseSpeed(value));
+        if (!isFinite(n) || n < MIN_SPEED || n > MAX_SPEED) return { ok: false, error: SPEED_INPUT_ERROR };
+        return { ok: true, speed: n };
+    }
+
+    // The highlighted preset, or null when the current speed is not one of them.
+    // Strings go through parseSpeed so "2,5" matches 2.5. Float noise folds first.
+    function matchingPreset(speed) {
+        var n = roundSpeed(parseSpeed(speed));
+        if (!isFinite(n)) return null;
+        for (var i = 0; i < PRESETS.length; i++) {
+            if (PRESETS[i] === n) return PRESETS[i];
+        }
+        return null;
     }
 
     function pick(source, keys) {
@@ -218,6 +242,32 @@
         }
     }
 
+    // The popup reads this. The first video is the first top-level one, even
+    // when a later video is the one actually playing.
+    function readCurrentSpeed() {
+        var videos = collectVideos();
+        if (!videos.length) return { speed: null, text: 'No video', badge: '' };
+        var speed = roundSpeed(videos[0].playbackRate);
+        if (!isFinite(speed)) speed = 1;
+        return { speed: speed, text: formatSpeed(speed), badge: badgeText(speed) };
+    }
+
+    // Absolute speed from the popup's input or a preset. Invalid input changes
+    // nothing. The return shape matches runSpeedCommand so the badge code is shared.
+    function runSetSpeed(speed) {
+        var parsed = parseSpeedInput(speed);
+        if (!parsed.ok) return { speed: null, text: '', badge: '' };
+        var videos = collectVideos();
+        if (!videos.length) {
+            showSpeedOverlay('No video');
+            return { speed: null, text: 'No video', badge: '' };
+        }
+        videos.forEach(function (video) { video.playbackRate = parsed.speed; });
+        var text = formatSpeed(parsed.speed);
+        showSpeedOverlay(text);
+        return { speed: parsed.speed, text: text, badge: badgeText(parsed.speed) };
+    }
+
     // Reads the first <video>, writes every video, and shows a short toast.
     // Returns { speed, text, badge } for the service worker. speed is null
     // when there is nothing to change.
@@ -240,7 +290,11 @@
         MAX_SPEED: MAX_SPEED,
         SPEED_STEP: SPEED_STEP,
         STEP_CHOICES: STEP_CHOICES,
+        PRESETS: PRESETS,
         roundSpeed: roundSpeed,
+        parseSpeed: parseSpeed,
+        parseSpeedInput: parseSpeedInput,
+        matchingPreset: matchingPreset,
         resolveSettings: resolveSettings,
         explainSettings: explainSettings,
         clampSpeed: clampSpeed,
@@ -248,6 +302,8 @@
         formatSpeed: formatSpeed,
         badgeText: badgeText,
         nextSpeed: nextSpeed,
+        readCurrentSpeed: readCurrentSpeed,
+        runSetSpeed: runSetSpeed,
         runSpeedCommand: runSpeedCommand,
         showSpeedOverlay: showSpeedOverlay,
         dismissOverlay: dismissOverlay
@@ -258,4 +314,6 @@
     }
     root.CustomPlaybackSpeed = api;
     root.runSpeedCommand = runSpeedCommand;
+    root.readCurrentSpeed = readCurrentSpeed;
+    root.runSetSpeed = runSetSpeed;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

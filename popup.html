@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Playback speed</title>
+    <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+    <p id="notice" role="status" tabindex="-1" hidden></p>
+    <form id="speed-form" novalidate>
+        <div class="heading">
+            <label for="speed">Playback speed</label>
+            <span id="current" aria-live="polite"></span>
+        </div>
+        <div class="entry">
+            <input id="speed" name="speed" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" aria-describedby="speed-error" readonly>
+            <button type="submit">Set</button>
+        </div>
+        <div id="presets" role="group" aria-label="Preset speeds"></div>
+        <div class="stepper" role="group" aria-label="Step speed">
+            <button type="button" id="slower" aria-label="Decrease speed">−</button>
+            <span class="step-caption">Step <span id="step-label">0.25</span></span>
+            <button type="button" id="faster" aria-label="Increase speed">+</button>
+        </div>
+        <p id="speed-error" role="alert"></p>
+    </form>
+    <script src="speed.js"></script>
+    <script src="popup.js"></script>
+</body>
+</html>

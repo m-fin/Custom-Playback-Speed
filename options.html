@@ -32,11 +32,11 @@
 </head>
 <body>
     <h1>Custom Playback Speed</h1>
-    <p>These settings apply to the speed-up and slow-down shortcuts. Reset still targets 1x, inside the limits below.</p>
+    <p>These settings apply to the speed-up and slow-down shortcuts and to the popup's − and + buttons. Reset still targets 1x, inside the limits below. A speed typed in the popup, or chosen from its presets, can still use the full Chrome range.</p>
     <form id="options" novalidate>
         <label for="speed-step">
             Speed step
-            <span class="hint">How far Alt+Shift+Period and Alt+Shift+Comma move the speed. Default 0.25.</span>
+            <span class="hint">How far the step shortcuts and the popup's − and + buttons move the speed. Default 0.25.</span>
         </label>
         <select id="speed-step" name="speed-step">
             <option value="0.05">0.05</option>
@@ -47,7 +47,7 @@
 
         <label for="min-speed">
             Minimum speed
-            <span class="hint">Optional. Shortcuts will not go below this. Chrome allows 0.0625 to 16.</span>
+            <span class="hint">Optional. Step shortcuts and the popup's − and + buttons will not go below this. Chrome allows 0.0625 to 16.</span>
         </label>
         <input id="min-speed" name="min-speed" type="number" min="0.0625" max="16" step="any" inputmode="decimal" autocomplete="off">
 

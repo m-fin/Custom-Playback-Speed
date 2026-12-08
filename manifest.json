@@ -1,6 +1,6 @@
 {
     "name": "Custom Playback Speed",
-    "version": "0.3.1",
+    "version": "0.4.0",
     "manifest_version": 3,
     "description": "Set the playback speed of videos in your browser to any number.",
     "background": {
@@ -8,6 +8,7 @@
     },
     "action": {
         "default_title": "Set playback speed",
+        "default_popup": "popup.html",
         "default_icon": {
             "16": "icons/icon16.png",
             "48": "icons/icon48.png",
@@ -34,7 +35,7 @@
             "suggested_key": {
                 "default": "Alt+Shift+S"
             },
-            "description": "Set playback speed"
+            "description": "Open the playback speed popup"
         },
         "speed-up": {
             "suggested_key": {

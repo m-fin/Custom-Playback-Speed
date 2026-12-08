@@ -337,3 +337,102 @@ test('runSpeedCommand applies a stored step and clamp', () => {
     assert.strictEqual(again.vids[0].playbackRate, 1.25);
     assert.strictEqual(fallback.text, '1.25x');
 });
+
+test('parseSpeedInput accepts the prompt spellings inside 0.0625–16', () => {
+    assert.deepStrictEqual(speed.parseSpeedInput('1.75'), { ok: true, speed: 1.75 });
+    assert.deepStrictEqual(speed.parseSpeedInput('2,5'), { ok: true, speed: 2.5 });
+    assert.deepStrictEqual(speed.parseSpeedInput('3x'), { ok: true, speed: 3 });
+    assert.deepStrictEqual(speed.parseSpeedInput('3X'), { ok: true, speed: 3 });
+    assert.deepStrictEqual(speed.parseSpeedInput('  2  '), { ok: true, speed: 2 });
+    assert.deepStrictEqual(speed.parseSpeedInput('1,5'), { ok: true, speed: 1.5 });
+    assert.deepStrictEqual(speed.parseSpeedInput(1.5), { ok: true, speed: 1.5 });
+    assert.deepStrictEqual(speed.parseSpeedInput('0.0625'), { ok: true, speed: 0.0625 });
+    assert.deepStrictEqual(speed.parseSpeedInput('16'), { ok: true, speed: 16 });
+    assert.deepStrictEqual(speed.parseSpeedInput('1.2500000001'), { ok: true, speed: 1.25 });
+    assert.deepStrictEqual(speed.parseSpeed('2,5'), 2.5);
+    assert.deepStrictEqual(speed.parseSpeed('3x'), 3);
+});
+
+test('parseSpeedInput rejects empty, junk, and out-of-range values', () => {
+    const error = 'Please enter a number from 0.0625 to 16.';
+    for (const value of ['', '  ', null, undefined, 'fast', '0', '20', '-1', '0.0624', '16.0001', true, {}]) {
+        assert.deepStrictEqual(speed.parseSpeedInput(value), { ok: false, error }, String(value));
+    }
+});
+
+test('matchingPreset returns the canonical preset or null', () => {
+    assert.deepStrictEqual(speed.PRESETS, [0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3]);
+    assert.strictEqual(Object.isFrozen(speed.PRESETS), true);
+    assert.strictEqual(speed.matchingPreset(1.5), 1.5);
+    assert.strictEqual(speed.matchingPreset('2,5'), 2.5);
+    assert.strictEqual(speed.matchingPreset('3x'), 3);
+    assert.strictEqual(speed.matchingPreset(1.7500000001), 1.75);
+    assert.strictEqual(speed.matchingPreset(1.3), null);
+    assert.strictEqual(speed.matchingPreset('fast'), null);
+    assert.strictEqual(speed.matchingPreset(null), null);
+});
+
+test('readCurrentSpeed reports the first video, not the first playing one', () => {
+    const page = loadPage([1.5, 2]);
+    page.vids[0].paused = true;
+    page.vids[1].paused = false;
+    const result = page.sandbox.readCurrentSpeed();
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), { speed: 1.5, text: '1.5x', badge: '1.5x' });
+});
+
+test('readCurrentSpeed rounds float drift and says No video when none are found', () => {
+    const drifted = loadPage([1.2500000001]);
+    assert.strictEqual(drifted.sandbox.readCurrentSpeed().speed, 1.25);
+    const empty = loadPage([]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(empty.sandbox.readCurrentSpeed())), { speed: null, text: 'No video', badge: '' });
+});
+
+test('runSetSpeed sets every video, shows the overlay, and badges the speed', () => {
+    const page = loadPage([1, 1.5]);
+    const result = page.sandbox.runSetSpeed('2,5');
+    assert.deepStrictEqual(page.vids.map((v) => v.playbackRate), [2.5, 2.5]);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), { speed: 2.5, text: '2.5x', badge: '2.5x' });
+    assert.strictEqual(page.sandbox.__cpsOverlay.textContent, '2.5x');
+    const fromX = loadPage([1]);
+    assert.strictEqual(fromX.sandbox.runSetSpeed('3x').speed, 3);
+    assert.strictEqual(fromX.vids[0].playbackRate, 3);
+});
+
+test('runSetSpeed rejects out-of-range input without changing videos or alerting', () => {
+    const page = loadPage([1.25]);
+    for (const value of ['fast', 0, 20, null, '']) {
+        const result = page.sandbox.runSetSpeed(value);
+        assert.strictEqual(page.vids[0].playbackRate, 1.25, String(value));
+        assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), { speed: null, text: '', badge: '' });
+    }
+    assert.strictEqual(page.docEl.childNodes.length, 0);
+});
+
+test('runSetSpeed with no video shows the No video toast', () => {
+    const page = loadPage([]);
+    const result = page.sandbox.runSetSpeed(1.5);
+    assert.deepStrictEqual(JSON.parse(JSON.stringify(result)), { speed: null, text: 'No video', badge: '' });
+    assert.strictEqual(page.sandbox.__cpsOverlay.textContent, 'No video');
+});
+
+test('runSetSpeed uses the first light-DOM video and includes shadow and frame videos', () => {
+    const light = tagged(1);
+    const shadow = tagged(2);
+    const framed = tagged(4);
+    const host = { tagName: 'DIV', nodeName: 'DIV', childNodes: [], shadowRoot: tree([shadow]) };
+    const iframe = {
+        tagName: 'IFRAME',
+        nodeName: 'IFRAME',
+        shadowRoot: null,
+        childNodes: [],
+        contentDocument: tree([framed])
+    };
+    const page = loadPage([], { root: tree([host, light, iframe]) });
+    page.sandbox.findVideos = require('../find-videos.js').findVideos;
+    const result = page.sandbox.runSetSpeed(1.75);
+    assert.strictEqual(light.playbackRate, 1.75);
+    assert.strictEqual(shadow.playbackRate, 1.75);
+    assert.strictEqual(framed.playbackRate, 1.75);
+    assert.strictEqual(result.text, '1.75x');
+    assert.strictEqual(result.badge, '1.75');
+});
