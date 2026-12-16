@@ -47,7 +47,11 @@ test('README documents the toolbar popup instead of the in-page prompt', () => {
     assert.match(readme, /1\.25/);
     assert.match(readme, /1\.75/);
     assert.match(readme, /2\.5/);
+    assert.match(readme, /demo\/popup\.png/);
+    assert.match(readme, /demo\/popup-no-video\.png/);
     assert.doesNotMatch(readme, /toolbar prompt is unchanged/i);
+    assert.doesNotMatch(readme, /old in-page prompt/i);
+    assert.doesNotMatch(readme, /screenshot800\.png/);
 });
 
 test('README documents the options page', () => {
@@ -58,4 +62,6 @@ test('README documents the options page', () => {
     assert.match(readme, /0\.0625/);
     assert.match(readme, /chrome\.storage\.sync/);
     assert.match(readme, /storage/);
+    assert.match(readme, /demo\/options\.png/);
+    assert.match(readme, /npm run screenshots/);
 });
