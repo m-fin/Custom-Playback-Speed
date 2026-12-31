@@ -370,6 +370,59 @@ test('matchingPreset returns the canonical preset or null', () => {
     assert.strictEqual(speed.matchingPreset(1.3), null);
     assert.strictEqual(speed.matchingPreset('fast'), null);
     assert.strictEqual(speed.matchingPreset(null), null);
+    assert.strictEqual(speed.matchingPreset(2, [1, 2, 4]), 2);
+    assert.strictEqual(speed.matchingPreset(1.5, [1, 2, 4]), null);
+    assert.strictEqual(speed.matchingPreset('2,5', [1, 2.5]), 2.5);
+});
+
+test('parsePresets accepts comma or space lists, trailing x, and unambiguous decimal commas', () => {
+    const parsed = (value) => speed.parsePresets(value);
+    assert.deepStrictEqual(parsed('0.5, 1, 1.25, 1.5, 2, 3'), { ok: true, presets: [0.5, 1, 1.25, 1.5, 2, 3] });
+    assert.deepStrictEqual(parsed('0.5 1 1.25 1.5 2 3'), { ok: true, presets: [0.5, 1, 1.25, 1.5, 2, 3] });
+    assert.deepStrictEqual(parsed('3x, 1, 2x'), { ok: true, presets: [1, 2, 3] });
+    assert.deepStrictEqual(parsed('  2, 1, 1  '), { ok: true, presets: [1, 2] });
+    assert.deepStrictEqual(parsed('1,5'), { ok: true, presets: [1.5] });
+    assert.deepStrictEqual(parsed('1,5x'), { ok: true, presets: [1.5] });
+    assert.deepStrictEqual(parsed('1,5 2,5'), { ok: true, presets: [1.5, 2.5] });
+    assert.deepStrictEqual(parsed('1,5, 2'), { ok: true, presets: [1.5, 2] });
+    assert.deepStrictEqual(parsed('1, 5'), { ok: true, presets: [1, 5] });
+    assert.deepStrictEqual(parsed('1,5,2'), { ok: true, presets: [1, 2, 5] });
+    assert.deepStrictEqual(parsed('0.5,1,1.25'), { ok: true, presets: [0.5, 1, 1.25] });
+    assert.deepStrictEqual(parsed([3, 1, 1.5, 1]), { ok: true, presets: [1, 1.5, 3] });
+    assert.deepStrictEqual(parsed('0.0625, 16'), { ok: true, presets: [0.0625, 16] });
+    assert.deepStrictEqual(parsed('1.2500000001, 2'), { ok: true, presets: [1.25, 2] });
+    assert.strictEqual(speed.formatPresets([0.5, 1, 1.25, 1.5, 2, 3]), '0.5, 1, 1.25, 1.5, 2, 3');
+    assert.strictEqual(speed.formatPresets(speed.PRESETS), '0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3');
+});
+
+test('parsePresets rejects empty, junk, out-of-range, and lists outside 1–8 unique speeds', () => {
+    const error = speed.PRESETS_ERROR;
+    assert.ok(typeof error === 'string' && error.length > 0);
+    for (const value of [
+        '', '  ', null, undefined, 'fast', '0', '20', '-1', '0.0624', '16.0001',
+        '1, 2, nope', '1,,2', true, {},
+        '1, 2, 3, 4, 5, 6, 7, 8, 9',
+        [1, 2, 3, 4, 5, 6, 7, 8, 9],
+        []
+    ]) {
+        assert.deepStrictEqual(speed.parsePresets(value), { ok: false, error }, String(value));
+    }
+    assert.deepStrictEqual(speed.parsePresets('1, 1, 1, 1, 1, 1, 1, 1, 2'), { ok: true, presets: [1, 2] });
+});
+
+test('invalid stored presets fall back to the default list', () => {
+    assert.deepStrictEqual(speed.resolvePresets(undefined), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets(null), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({}), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({ presets: '' }), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({ presets: 'nope' }), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({ presets: [0, 1] }), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({ presets: [1, 2, 3, 4, 5, 6, 7, 8, 9] }), speed.PRESETS.slice());
+    assert.deepStrictEqual(speed.resolvePresets({ presets: '2, 1, 1.5' }), [1, 1.5, 2]);
+    assert.deepStrictEqual(speed.resolvePresets({ presets: [4, 1, 2] }), [1, 2, 4]);
+    const copy = speed.resolvePresets({ presets: [1, 2] });
+    copy.push(3);
+    assert.deepStrictEqual(speed.resolvePresets({ presets: [1, 2] }), [1, 2]);
 });
 
 test('readCurrentSpeed reports the first video, not the first playing one', () => {

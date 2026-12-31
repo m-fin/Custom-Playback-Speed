@@ -3,7 +3,7 @@ Chrome extension that allows you to set the playback speed of any video in your 
 
 ![Playback speed popup at 1.5x](demo/popup.png)
 
-Click the toolbar button, or press **Alt+Shift+S**, to open the speed popup. It reads the current speed of the first video on the page and shows it in the field. Type a speed (for example `1.75`, `2,5` or `3x`) and press Enter, or pick a preset: 0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, or 3. The preset that matches the current speed is highlighted. **−** and **+** move by your saved step and stay inside your minimum and maximum. Every video the extension finds switches to the speed you apply. Chrome allows speeds from 0.0625 to 16. An invalid entry shows an error in the popup.
+Click the toolbar button, or press **Alt+Shift+S**, to open the speed popup. It reads the current speed of the first video on the page and shows it in the field. Type a speed (for example `1.75`, `2,5` or `3x`) and press Enter, or pick a preset. The default presets are 0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, and 3; you can change that list on the Options page. The preset that matches the current speed is highlighted. **−** and **+** move by your saved step and stay inside your minimum and maximum. Every video the extension finds switches to the speed you apply. Chrome allows speeds from 0.0625 to 16. An invalid entry shows an error in the popup.
 
 Keyboard shortcuts (change any of them at `chrome://extensions/shortcuts`):
 
@@ -27,8 +27,9 @@ Right-click the toolbar button and choose **Options**, or open this extension's 
 
 - **Speed step**: `0.05`, `0.1`, `0.25`, or `0.5`. The default is `0.25`, which is what the shortcuts and the popup's − and + buttons do until you change it.
 - **Minimum and maximum**: optional tighter limits for those shortcuts and the popup step buttons. The defaults are `0.0625` and `16`. That is the range Chrome allows for playback rate, the same bounds the popup and the step math already use. A rate outside it raises `NotSupportedError`. Leave these at the defaults if you only want to change the step. Typing a speed or choosing a preset can still use any rate from 0.0625 to 16.
+- **Popup presets**: the buttons in the popup. Enter 1 to 8 speeds from 0.0625 to 16, separated by commas or spaces, for example `0.5, 1, 1.25, 1.5, 2, 3`. A trailing `x` is allowed. A comma is a decimal point only when it cannot be a list separator: a single value such as `1,5`, or a comma inside a space-separated value such as `1,5 2`. With no spaces, two or more commas separate the list, so `1,5,2` is 1, 5, and 2. Duplicates are dropped and the list is sorted. **Restore defaults** puts the original eight presets back in the field; Save writes them. An invalid list shows an error under the field and is not saved.
 
-A saved value that is not one of those steps, that is not a number, that sits outside 0.0625–16, or that puts the minimum above the maximum is ignored and that field falls back to its default. Settings are stored with `chrome.storage.sync` and apply the next time you use a step shortcut or the popup's − and + buttons. The only permission added for this is `storage`. The extension still has no host permissions.
+A saved value that is not one of those steps, that is not a number, that sits outside 0.0625–16, or that puts the minimum above the maximum is ignored and that field falls back to its default. A saved preset list that is empty, unreadable, outside 0.0625–16, or not 1 to 8 unique speeds is ignored and the popup uses the default presets. Settings are stored with `chrome.storage.sync`. Step and limits apply the next time you use a step shortcut or the popup's − and + buttons. Presets apply the next time you open the popup. The only permission added for this is `storage`. The extension still has no host permissions.
 
 The popup accepts any speed from 0.0625 to 16. Reset targets 1x, or the nearest configured limit when 1x is outside it.
 

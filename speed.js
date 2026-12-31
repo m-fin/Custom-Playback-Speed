@@ -10,6 +10,9 @@
     var ROUND_PLACES = 10000;
     var STEP_CHOICES = [0.05, 0.1, SPEED_STEP, 0.5];
     var PRESETS = [0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+    var MAX_PRESETS = 8;
+    var PRESETS_ERROR = 'Enter 1 to 8 speeds from ' + MIN_SPEED + ' to ' + MAX_SPEED
+        + ', separated by commas or spaces.';
     var OVERLAY_MS = 1000;
     var FADE_MS = 200;
     var SPEED_INPUT_ERROR = 'Please enter a number from ' + MIN_SPEED + ' to ' + MAX_SPEED + '.';
@@ -44,13 +47,114 @@
 
     // The highlighted preset, or null when the current speed is not one of them.
     // Strings go through parseSpeed so "2,5" matches 2.5. Float noise folds first.
-    function matchingPreset(speed) {
+    // presets is the list to search; omitted, the default PRESETS are used.
+    function matchingPreset(speed, presets) {
         var n = roundSpeed(parseSpeed(speed));
         if (!isFinite(n)) return null;
-        for (var i = 0; i < PRESETS.length; i++) {
-            if (PRESETS[i] === n) return PRESETS[i];
+        var list = Array.isArray(presets) ? presets : PRESETS;
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] === n) return list[i];
         }
         return null;
+    }
+
+    // One preset token. A comma is a decimal point only when the caller says
+    // that comma cannot be a list separator. Trailing "x" is allowed.
+    function parsePresetToken(token, decimalComma) {
+        var text = String(token).trim();
+        if (text === '') return NaN;
+        if (!decimalComma && text.indexOf(',') !== -1) return NaN;
+        return roundSpeed(parseSpeed(text));
+    }
+
+    // Split a preset list. Documented rules:
+    // - Commas or spaces (or both) separate values.
+    // - A trailing "x" on a value is ignored.
+    // - A comma is a decimal point only when it is unambiguous:
+    //   the whole string is one value with a single comma ("1,5"),
+    //   or spaces separate the list and a token still contains a comma ("1,5 2").
+    // - With no spaces, two or more commas are list separators ("1,5,2" → 1, 5, 2).
+    function splitPresetTokens(text) {
+        var trimmed = text.trim();
+        var hasSpace = /\s/.test(trimmed);
+        var commaCount = (trimmed.match(/,/g) || []).length;
+        if (!hasSpace && commaCount <= 1) {
+            return { tokens: [trimmed], decimalComma: commaCount === 1 };
+        }
+        if (hasSpace) {
+            var parts = trimmed.split(/\s+/).map(function (part) {
+                return part.replace(/^,+/, '').replace(/,+$/, '');
+            }).filter(function (part) { return part !== ''; });
+            return { tokens: parts, decimalComma: true };
+        }
+        return {
+            tokens: trimmed.split(',').map(function (part) { return part.trim(); }),
+            decimalComma: false
+        };
+    }
+
+    function uniqueSorted(values) {
+        var seen = {};
+        var out = [];
+        for (var i = 0; i < values.length; i++) {
+            var key = String(values[i]);
+            if (seen[key]) continue;
+            seen[key] = true;
+            out.push(values[i]);
+        }
+        out.sort(function (a, b) { return a - b; });
+        return out;
+    }
+
+    // Parse popup presets from a string or an array. Dedupes and sorts.
+    // Each value must sit in 0.0625–16. After dedupe there must be 1 to 8 speeds.
+    function parsePresets(value) {
+        var tokens;
+        var decimalComma = false;
+        if (Array.isArray(value)) {
+            tokens = value;
+            decimalComma = true;
+        } else if (typeof value === 'string') {
+            if (value.trim() === '') return { ok: false, error: PRESETS_ERROR };
+            var split = splitPresetTokens(value);
+            tokens = split.tokens;
+            decimalComma = split.decimalComma;
+        } else {
+            return { ok: false, error: PRESETS_ERROR };
+        }
+        if (!tokens.length) return { ok: false, error: PRESETS_ERROR };
+        var parsed = [];
+        for (var i = 0; i < tokens.length; i++) {
+            var n = typeof tokens[i] === 'number' && decimalComma
+                ? roundSpeed(tokens[i])
+                : parsePresetToken(tokens[i], decimalComma);
+            if (!isFinite(n) || n < MIN_SPEED || n > MAX_SPEED) {
+                return { ok: false, error: PRESETS_ERROR };
+            }
+            parsed.push(n);
+        }
+        var presets = uniqueSorted(parsed);
+        if (presets.length < 1 || presets.length > MAX_PRESETS) {
+            return { ok: false, error: PRESETS_ERROR };
+        }
+        return { ok: true, presets: presets };
+    }
+
+    function formatPresets(list) {
+        var presets = Array.isArray(list) ? list : PRESETS;
+        return presets.map(function (speed) {
+            return formatSpeed(speed).replace(/x$/, '');
+        }).join(', ');
+    }
+
+    // Stored presets, or the default list when missing or invalid.
+    function resolvePresets(stored) {
+        var src = stored && typeof stored === 'object' ? stored : {};
+        var raw = src.presets;
+        if (raw == null || raw === '') return PRESETS.slice();
+        var parsed = parsePresets(raw);
+        if (!parsed.ok) return PRESETS.slice();
+        return parsed.presets.slice();
     }
 
     function pick(source, keys) {
@@ -291,10 +395,15 @@
         SPEED_STEP: SPEED_STEP,
         STEP_CHOICES: STEP_CHOICES,
         PRESETS: PRESETS,
+        MAX_PRESETS: MAX_PRESETS,
+        PRESETS_ERROR: PRESETS_ERROR,
         roundSpeed: roundSpeed,
         parseSpeed: parseSpeed,
         parseSpeedInput: parseSpeedInput,
         matchingPreset: matchingPreset,
+        parsePresets: parsePresets,
+        formatPresets: formatPresets,
+        resolvePresets: resolvePresets,
         resolveSettings: resolveSettings,
         explainSettings: explainSettings,
         clampSpeed: clampSpeed,

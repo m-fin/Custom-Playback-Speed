@@ -69,7 +69,7 @@ function send(listeners, message, sender) {
 
 test('the toolbar button opens a popup instead of injecting a prompt', () => {
     const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-    assert.strictEqual(m.version, '0.4.0');
+    assert.strictEqual(m.version, '0.5.0');
     assert.strictEqual(m.action.default_popup, 'popup.html');
     for (const file of ['popup.html', 'popup.js', 'popup.css']) {
         assert.ok(fs.existsSync(path.join(__dirname, '..', file)), file);
@@ -110,7 +110,7 @@ test('manifest: keyboard shortcut opens the action', () => {
 
 test('manifest: step shortcuts stay within the four suggested-key limit', () => {
     const m = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
-    assert.strictEqual(m.version, '0.4.0');
+    assert.strictEqual(m.version, '0.5.0');
     assert.ok(fs.existsSync(path.join(__dirname, '..', 'find-videos.js')));
     assert.deepStrictEqual(m.permissions, ['activeTab', 'scripting', 'storage']);
     assert.deepStrictEqual(m.options_ui, { page: 'options.html', open_in_tab: true });
