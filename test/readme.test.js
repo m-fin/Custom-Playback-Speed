@@ -64,4 +64,7 @@ test('README documents the options page', () => {
     assert.match(readme, /storage/);
     assert.match(readme, /demo\/options\.png/);
     assert.match(readme, /npm run screenshots/);
+    assert.match(readme, /Popup presets/);
+    assert.match(readme, /Restore defaults/);
+    assert.match(readme, /comma/i);
 });

@@ -1,7 +1,7 @@
 {
   "name": "custom-playback-speed",
   "private": true,
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Dev tooling for the Custom Playback Speed Chrome extension. The extension itself is the files listed in manifest.json.",
   "scripts": {
     "test": "node --test test/*.test.js",

@@ -19,6 +19,7 @@
     var tabId = null;
     var pageState = 'loading';
     var presetButtons = [];
+    var activePresets = api.PRESETS.slice();
     var opening;
 
     function showError(text) {
@@ -40,7 +41,7 @@
     }
 
     function highlight(speed) {
-        var match = api.matchingPreset(speed);
+        var match = api.matchingPreset(speed, activePresets);
         presetButtons.forEach(function (button) {
             var on = match != null && button._speed === match;
             button.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -66,8 +67,25 @@
         faster.setAttribute('aria-label', 'Increase speed by ' + settings.step);
     }
 
-    function buildPresets() {
-        api.PRESETS.forEach(function (speed) {
+    function clearPresets() {
+        presetButtons = [];
+        if (typeof presetsEl.replaceChildren === 'function') {
+            presetsEl.replaceChildren();
+            return;
+        }
+        if (presetsEl.children && typeof presetsEl.children.splice === 'function') {
+            presetsEl.children.length = 0;
+            return;
+        }
+        while (presetsEl.firstChild) presetsEl.removeChild(presetsEl.firstChild);
+    }
+
+    function buildPresets(list) {
+        activePresets = (list && list.length ? list : api.PRESETS).slice();
+        clearPresets();
+        var cols = Math.min(4, Math.max(1, activePresets.length));
+        if (presetsEl.style) presetsEl.style.gridTemplateColumns = 'repeat(' + cols + ', 1fr)';
+        activePresets.forEach(function (speed) {
             var button = document.createElement('button');
             button.type = 'button';
             button.className = 'preset';
@@ -85,7 +103,7 @@
     async function readStored() {
         try {
             if (!chrome.storage || !chrome.storage.sync || typeof chrome.storage.sync.get !== 'function') return {};
-            var items = await chrome.storage.sync.get(['speedStep', 'minSpeed', 'maxSpeed']);
+            var items = await chrome.storage.sync.get(['speedStep', 'minSpeed', 'maxSpeed', 'presets']);
             if (!items || typeof items !== 'object') return {};
             return items;
         } catch (err) {
@@ -200,13 +218,13 @@
     slower.addEventListener('click', function () { return onStep('speed-down'); });
     faster.addEventListener('click', function () { return onStep('speed-up'); });
 
-    buildPresets();
     input.readOnly = true;
     input.focus();
 
     async function load() {
         var stored = await readStored();
         showStep(stored);
+        buildPresets(api.resolvePresets(stored));
         var tab;
         try {
             tab = await activeTab();

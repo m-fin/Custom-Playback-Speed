@@ -136,9 +136,11 @@ function readyOptions() {
     var step = document.getElementById('speed-step');
     var min = document.getElementById('min-speed');
     var max = document.getElementById('max-speed');
+    var presets = document.getElementById('presets');
     return !!(step && step.value === '0.25'
         && min && min.value === '0.0625'
-        && max && max.value === '16');
+        && max && max.value === '16'
+        && presets && presets.value === '0.5, 1, 1.25, 1.5, 1.75, 2, 2.5, 3');
 }
 
 async function main() {

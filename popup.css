@@ -97,6 +97,10 @@ button:focus-visible,
     margin-top: 8px;
 }
 
+#presets .preset {
+    min-width: 0;
+}
+
 .preset { padding-left: 0; padding-right: 0; }
 
 button.current {

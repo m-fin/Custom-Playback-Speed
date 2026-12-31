@@ -206,7 +206,7 @@ test('opening reads the first video and highlights the matching preset', async (
     const page = mount();
     await settle();
     assert.deepStrictEqual(page.calls.find((call) => call[0] === 'tabs.query')[1], { active: true, currentWindow: true });
-    assert.deepStrictEqual(page.calls.find((call) => call[0] === 'storage.get')[1], ['speedStep', 'minSpeed', 'maxSpeed']);
+    assert.deepStrictEqual(page.calls.find((call) => call[0] === 'storage.get')[1], ['speedStep', 'minSpeed', 'maxSpeed', 'presets']);
     const files = page.calls.find((call) => call[0] === 'executeScript' && call[1].files);
     assert.deepStrictEqual(files[1], { target: { tabId: 4 }, files: ['find-videos.js', 'speed.js'] });
     const reader = page.calls.find((call) => call[0] === 'executeScript' && call[1].func === 'function');
@@ -416,4 +416,47 @@ test('a badge message failure still shows the speed that was applied', async () 
     assert.strictEqual(page.elements.speed.value, '2');
     assert.strictEqual(page.elements['speed-error'].textContent, '');
     assert.strictEqual(presetButton(page, 2).getAttribute('aria-pressed'), 'true');
+});
+
+test('saved popup presets replace the default buttons and still highlight the current speed', async () => {
+    const page = mount({
+        stored: { presets: [4, 1, 1.5, 1] },
+        readResult: { speed: 1.5, text: '1.5x', badge: '1.5x' }
+    });
+    await settle();
+    assert.deepStrictEqual(
+        page.elements.presets.children.map((button) => button.textContent),
+        ['1x', '1.5x', '4x']
+    );
+    assert.strictEqual(presetButton(page, 1.5).getAttribute('aria-pressed'), 'true');
+    assert.strictEqual(presetButton(page, 1).getAttribute('aria-pressed'), 'false');
+    assert.strictEqual(presetButton(page, 2), undefined);
+    await presetButton(page, 4).listeners.click();
+    await settle();
+    assert.deepStrictEqual(page.seen.sets, [4]);
+    assert.strictEqual(page.elements.speed.value, '4');
+    assert.strictEqual(presetButton(page, 4).getAttribute('aria-pressed'), 'true');
+    assert.strictEqual(presetButton(page, 1.5).getAttribute('aria-pressed'), 'false');
+});
+
+test('invalid stored presets keep the default buttons', async () => {
+    const page = mount({ stored: { presets: 'nope' } });
+    await settle();
+    assert.deepStrictEqual(
+        page.elements.presets.children.map((button) => button.textContent),
+        speed.PRESETS.map((value) => speed.formatSpeed(value))
+    );
+    assert.strictEqual(presetButton(page, 1.5).getAttribute('aria-pressed'), 'true');
+});
+
+test('one saved preset still renders a labelled button', async () => {
+    const page = mount({
+        stored: { presets: [2] },
+        readResult: { speed: 2, text: '2x', badge: '2x' }
+    });
+    await settle();
+    assert.strictEqual(page.elements.presets.children.length, 1);
+    assert.strictEqual(page.elements.presets.children[0].textContent, '2x');
+    assert.strictEqual(page.elements.presets.children[0].getAttribute('aria-pressed'), 'true');
+    assert.strictEqual(page.elements.presets.children[0].type, 'button');
 });
